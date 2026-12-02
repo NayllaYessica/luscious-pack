@@ -5,6 +5,41 @@ const tabs = document.querySelector(".tabs");
 const toast = document.getElementById("toast");
 const rupiah = (thousands) => `Rp${thousands}.000`;
 
+function renderProductImages(product) {
+  const images = product.images ?? [];
+  if (images.length === 0) {
+    return `<svg style="--a:${product.color};--b:${product.ribbonColor}" aria-hidden="true"><use href="#bag"/></svg>`;
+  }
+
+  const imageList = JSON.stringify(images);
+  const carouselControls = images.length > 1
+    ? `
+      <button class="gallery-arrow gallery-previous" type="button" data-gallery-step="-1" aria-label="Foto sebelumnya">‹</button>
+      <button class="gallery-arrow gallery-next" type="button" data-gallery-step="1" aria-label="Foto berikutnya">›</button>
+      <div class="gallery-dots" aria-label="Pilih foto">
+        ${images.map((_, index) => `
+          <button class="gallery-dot" type="button" data-gallery-index="${index}" aria-label="Foto ${index + 1}" aria-pressed="${index === 0}"></button>
+        `).join("")}
+      </div>
+    `
+    : "";
+
+  return `
+    <img
+      class="product-image"
+      src="${images[0]}"
+      alt="${product.name}: ${product.caption}"
+      data-gallery-image
+      data-gallery-images='${imageList}'
+      data-gallery-name="${product.name}"
+      data-gallery-index="0"
+      loading="lazy"
+      decoding="async"
+    >
+    ${carouselControls}
+  `;
+}
+
 function showToast(message) {
   toast.textContent = message;
   toast.classList.add("on");
@@ -17,18 +52,16 @@ function renderProducts(filter) {
     .filter((product) => filter === "all" || product.category === filter)
     .map((product) => `
       <article class="card">
-        <div class="ph" style="--bg-t:color-mix(in srgb,${product.color} 28%,var(--sand))">
-          <span class="fb${product.badge ? " hot" : ""}">${product.badge || "Free Request"}</span>
+        <div class="ph">
+          ${product.badge ? `<span class="fb">${product.badge}</span>` : ""}
           <button class="heart" aria-pressed="false" aria-label="Simpan ${product.name}">♡</button>
-          ${product.image
-            ? `<img src="${product.image}" alt="${product.name}" loading="lazy">`
-            : `<svg style="--a:${product.color};--b:${product.ribbonColor}" aria-hidden="true"><use href="#bag"/></svg>`}
+          ${renderProductImages(product)}
         </div>
         <div class="cb">
           <h3>${product.name}</h3>
-          <p>${product.description}</p>
-          ${product.badge ? '<span class="tag">Free Request</span>' : ""}
-          <div class="price">Start from<b>${rupiah(product.price)}</b></div>
+          <p class="caption">${product.caption}</p>
+          <p class="description">${product.description}</p>
+          <div class="price">Mulai dari<b>${rupiah(product.price)}</b></div>
           <a class="btn" href="https://ig.me/m/luscious.pack" target="_blank" rel="noopener" data-order="${product.name}">Pesan Paket Ini</a>
         </div>
       </article>
@@ -53,6 +86,26 @@ tabs.addEventListener("click", (event) => {
 });
 
 document.addEventListener("click", (event) => {
+  const galleryControl = event.target.closest("[data-gallery-step], [data-gallery-index]");
+  if (galleryControl) {
+    const gallery = galleryControl.closest(".ph");
+    const image = gallery.querySelector("[data-gallery-image]");
+    const images = JSON.parse(image.dataset.galleryImages);
+    const currentIndex = Number(image.dataset.galleryIndex);
+    const requestedIndex = galleryControl.hasAttribute("data-gallery-step")
+      ? currentIndex + Number(galleryControl.dataset.galleryStep)
+      : Number(galleryControl.dataset.galleryIndex);
+    const nextIndex = (requestedIndex + images.length) % images.length;
+
+    image.src = images[nextIndex];
+    image.alt = `${image.dataset.galleryName}: foto ${nextIndex + 1}`;
+    image.dataset.galleryIndex = String(nextIndex);
+    gallery.querySelectorAll(".gallery-dot").forEach((dot) => {
+      dot.setAttribute("aria-pressed", String(Number(dot.dataset.galleryIndex) === nextIndex));
+    });
+    return;
+  }
+
   const heart = event.target.closest(".heart");
   if (heart) {
     const isPressed = heart.getAttribute("aria-pressed") !== "true";
