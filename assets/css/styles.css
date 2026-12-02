@@ -130,13 +130,20 @@ header {
 }
 
 .logo {
+  display: inline-flex;
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
+  align-items: center;
   margin-right: auto;
-  font: 700 21px var(--serif);
   text-decoration: none;
 }
 
-.logo span {
-  color: var(--accent);
+.logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 nav {
@@ -178,7 +185,9 @@ nav a:hover {
   }
 
   .logo {
-    font-size: 18px;
+    width: 56px;
+    height: 56px;
+    flex-basis: 56px;
   }
 
   .nav .btn {
