@@ -48,6 +48,7 @@ function showToast(message) {
 }
 
 function renderProducts(filter) {
+  grid.classList.toggle("grid-featured", filter === "all");
   grid.innerHTML = products
     .filter((product) => filter === "all" || product.category === filter)
     .map((product) => `
